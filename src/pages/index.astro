@@ -141,95 +141,93 @@ import Layout from "../layouts/Layout.astro";
             </div>
           </div>
 
-          <div class="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
-            <div class="panel p-5">
-              <div class="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 class="font-bold text-white">Conexión serie</h2>
-                  <p class="mt-1 text-xs text-slate-500">
-                    Selecciona el adaptador desde el selector del navegador.
-                  </p>
-                </div>
-                <span class="rounded-full border border-[#2c4058] px-2.5 py-1 text-[10px] text-slate-400">
-                  Web Serial
-                </span>
+          <div class="panel p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <div>
+                <h2 class="font-bold text-white">Conexión serie</h2>
+                <p class="mt-1 text-xs text-slate-500">
+                  Selecciona el adaptador desde el selector del navegador.
+                </p>
               </div>
-              <div class="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label class="label" for="baud">
-                    Baud rate
-                  </label>
-                  <select class="field" id="baud">
-                    <option>9600</option>
-                    <option>1200</option>
-                    <option>2400</option>
-                    <option>4800</option>
-                    <option>19200</option>
-                    <option>38400</option>
-                    <option>57600</option>
-                    <option>115200</option>
-                    <option>230400</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="label" for="uart-format">
-                    Formato UART
-                  </label>
-                  <select class="field" id="uart-format">
-                    <option>8N1</option>
-                    <option>8E1</option>
-                    <option>8O1</option>
-                    <option>8N2</option>
-                    <option>7E1</option>
-                    <option>7O1</option>
-                    <option>7N2</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="label" for="response-timeout">
-                    Tiempo de respuesta (ms)
-                  </label>
-                  <input
-                    class="field"
-                    type="number"
-                    id="response-timeout"
-                    value="350"
-                    min="50"
-                    max="5000"
-                  />
-                </div>
-                <div>
-                  <label class="label" for="idle-gap">
-                    Fin de respuesta por silencio (ms)
-                  </label>
-                  <input
-                    class="field"
-                    type="number"
-                    id="idle-gap"
-                    value="55"
-                    min="10"
-                    max="1000"
-                  />
-                </div>
+              <span class="rounded-full border border-[#2c4058] px-2.5 py-1 text-[10px] text-slate-400">
+                Web Serial
+              </span>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label class="label" for="baud">
+                  Baud rate
+                </label>
+                <select class="field" id="baud">
+                  <option>9600</option>
+                  <option>1200</option>
+                  <option>2400</option>
+                  <option>4800</option>
+                  <option>19200</option>
+                  <option>38400</option>
+                  <option>57600</option>
+                  <option>115200</option>
+                  <option>230400</option>
+                </select>
               </div>
-              <div class="mt-4 flex flex-wrap gap-2">
-                <button id="choose-port-btn" class="btn btn-primary">
-                  Elegir puerto serie
-                </button>
-                <button id="open-port-btn" class="btn" disabled>
-                  Abrir con esta configuración
-                </button>
-                <button id="refresh-ports-btn" class="btn btn-ghost">
-                  Ver puertos autorizados
-                </button>
+              <div>
+                <label class="label" for="uart-format">
+                  Formato UART
+                </label>
+                <select class="field" id="uart-format">
+                  <option>8N1</option>
+                  <option>8E1</option>
+                  <option>8O1</option>
+                  <option>8N2</option>
+                  <option>7E1</option>
+                  <option>7O1</option>
+                  <option>7N2</option>
+                </select>
               </div>
-              <div
-                id="port-info"
-                class="mt-4 rounded-lg border border-[#223449] bg-[#0b1420] p-3 text-xs leading-5 text-slate-400"
-              >
-                No se ha seleccionado un puerto. El navegador no permite listar
-                los nombres COM sin autorización previa.
+              <div>
+                <label class="label" for="response-timeout">
+                  Tiempo de respuesta (ms)
+                </label>
+                <input
+                  class="field"
+                  type="number"
+                  id="response-timeout"
+                  value="350"
+                  min="50"
+                  max="5000"
+                />
               </div>
+              <div>
+                <label class="label" for="idle-gap">
+                  Fin de respuesta por silencio (ms)
+                </label>
+                <input
+                  class="field"
+                  type="number"
+                  id="idle-gap"
+                  value="55"
+                  min="10"
+                  max="1000"
+                />
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button id="choose-port-btn" class="btn btn-primary">
+                Elegir puerto serie
+              </button>
+              <button id="open-port-btn" class="btn" disabled>
+                Abrir con esta configuración
+              </button>
+              <button id="refresh-ports-btn" class="btn btn-ghost">
+                Ver puertos autorizados
+              </button>
+            </div>
+            <div
+              id="port-info"
+              class="mt-4 rounded-lg border border-[#223449] bg-[#0b1420] p-3 text-xs leading-5 text-slate-400"
+            >
+              No se ha seleccionado un puerto. El navegador no permite listar
+              los nombres COM sin autorización previa.
             </div>
           </div>
           <div class="panel p-5">
@@ -491,9 +489,7 @@ import Layout from "../layouts/Layout.astro";
                         type="checkbox"
                         class="check baud-check"
                         value={b}
-                        checked={[
-                          9600, 115200,
-                        ].includes(b)}
+                        checked={[9600, 115200].includes(b)}
                       />
                       {b}
                     </label>
