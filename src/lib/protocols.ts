@@ -97,18 +97,10 @@ export function validateModbusAscii(rx: Uint8Array, address: number): string {
   }
 }
 
-export function buildAddressCandidates(mode: string, start: number, end: number, dipBits: number[], dipMode: string): number[] {
-  if (mode === 'documented') return Array.from({ length: 18 }, (_, i) => i + 1);
+export function buildAddressCandidates(mode: string, start: number, end: number): number[] {
+  // Generic serial address search: all byte values, or an inclusive user-defined range.
   if (mode === 'all') return Array.from({ length: 256 }, (_, i) => i);
-  if (mode === 'dip') {
-    const raw = dipBits.reduce((value, bit, index) => value | ((bit & 1) << index), 0);
-    const low = raw & 0x0f;
-    const high = (raw >> 4) & 0x0f;
-    const bcdValid = low <= 9 && high <= 9;
-    const bcd = high * 10 + low;
-    const candidates = dipMode === 'raw' ? [raw] : dipMode === 'bcd' ? (bcdValid ? [bcd] : []) : (bcdValid ? [raw, bcd] : [raw]);
-    return [...new Set(candidates)];
-  }
+  if (mode !== 'range') throw new Error(`Modo de direcciones desconocido: ${mode}`);
   if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > 255 || start > end) {
     throw new Error('Rango de dirección inválido. Debe estar entre 0 y 255.');
   }
