@@ -1,5 +1,8 @@
 {
   "framework": "astro",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "analytics": {
+    "enable": true
+  }
 }
