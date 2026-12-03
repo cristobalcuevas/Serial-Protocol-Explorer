@@ -10,7 +10,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   return node as T;
 };
 // Some tools are intentionally removable from the page. Optional controls must
-// never prevent the rest of the application (especially Protocol Discovery) from initializing.
+// never prevent the rest of the application (especially Descubrimiento) from initializing.
 const optional = <T extends HTMLElement = HTMLElement>(id: string): T | null =>
   document.getElementById(id) as T | null;
 const manager = new BrowserSerialManager();
@@ -73,15 +73,30 @@ const monitorLog = (message: string, kind: 'rx' | 'tx' | 'system' = 'system'): v
 };
 const HISTORY_STORAGE_KEY = 'serial-protocol-discovery-history';
 const LEGACY_HISTORY_STORAGE_KEY = 'svb101-discovery-history';
+function readSetting(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function writeSetting(key: string, value: string): void {
+  try { localStorage.setItem(key, value); } catch { /* Preferences are optional. */ }
+}
 function loadHistory(): ScanRecord[] {
   try {
     const saved = localStorage.getItem(HISTORY_STORAGE_KEY) ?? localStorage.getItem(LEGACY_HISTORY_STORAGE_KEY) ?? '[]';
-    return JSON.parse(saved) as ScanRecord[];
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((row): row is ScanRecord => row && typeof row === 'object'
+      && typeof row.timestamp === 'string' && typeof row.tx_hex === 'string'
+      && typeof row.rx_hex === 'string' && typeof row.assessment === 'string').slice(-1000);
   } catch { return []; }
 }
 function saveHistory(): void {
-  try { localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history.slice(-5000))); }
-  catch (e) { sysLog(`No se pudo guardar historial: ${String(e)}`); }
+  history = history.slice(-1000);
+  try { localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history)); }
+  catch {
+    history = history.slice(-500);
+    try { localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history)); }
+    catch (e) { sysLog(`No se pudo guardar el historial local: ${String(e)}`); }
+  }
 }
 function download(filename: string, content: string, type = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type }); const url = URL.createObjectURL(blob); const a = document.createElement('a');
@@ -213,17 +228,17 @@ function flushMonitorRx(): void {
 }
 const rxLineEndingControl = optional<HTMLSelectElement>('monitor-line-ending');
 if (rxLineEndingControl) {
-  const savedEnding = localStorage.getItem('serial-monitor-rx-line-ending');
+  const savedEnding = readSetting('serial-monitor-rx-line-ending');
   if (savedEnding && Array.from(rxLineEndingControl.options).some((option) => option.value === savedEnding)) {
     rxLineEndingControl.value = savedEnding;
   }
   rxLineEndingControl.addEventListener('change', () => {
     rxLineBuffer = [];
-    localStorage.setItem('serial-monitor-rx-line-ending', rxLineEndingControl.value);
+    writeSetting('serial-monitor-rx-line-ending', rxLineEndingControl.value);
   });
 }
 manager.onData = (chunk) => {
-  if (scanning) return;
+    if (scanning) return;
   terminalRxBytes += chunk.length; updateTerminalCounters();
   pendingRxChunks.push(chunk.slice());
   if (pendingRxTimer) clearTimeout(pendingRxTimer);
@@ -306,6 +321,7 @@ function refreshPreviewSafe(): void {
 }
 async function sendGeneratedOnce(): Promise<void> {
   try {
+    if (scanning) throw new Error('Detén el descubrimiento antes de transmitir desde el terminal.');
     const data = previewPayload();
     if (!data.length) throw new Error('La trama está vacía.');
     if (!manager.isOpen()) throw new Error('Abre el puerto serie primero.');
@@ -334,7 +350,7 @@ $('gen-copy-btn').addEventListener('click', async () => {
 $('gen-send-btn').addEventListener('click', sendGeneratedOnce);
 
 $('period-start-btn').addEventListener('click', async () => {
-  if (!manager.isOpen() || periodicRunning) return;
+  if (!manager.isOpen() || periodicRunning || scanning) return;
   let data: Uint8Array;
   try { data = previewPayload(); }
   catch (error) { monitorLog(`ERROR TX periódico · ${String(error)}`); return; }
@@ -446,6 +462,7 @@ function readScanConfig() {
 
 $('scan-start-btn').addEventListener('click', async () => {
   if (scanning) return;
+  if (periodicRunning) { alert('Detén la transmisión periódica antes de iniciar el descubrimiento.'); return; }
   if (!manager.port) { await choosePort(); if (!manager.port) return; }
   if (!($('scan-confirm-safety') as HTMLInputElement).checked) { alert('Confirma que el dispositivo está aislado de una instalación operativa.'); return; }
   let cfg: ReturnType<typeof readScanConfig>; let jobs: ReturnType<typeof buildJobs>;
@@ -456,7 +473,7 @@ $('scan-start-btn').addEventListener('click', async () => {
   const settle = Number(($('scan-settle') as HTMLInputElement).value);
   const idleGap = Number(($('scan-idle-gap') as HTMLInputElement).value);
   if (!(timeout>=50&&timeout<=10000) || !(pause>=0&&pause<=10000) || !(settle>=0&&settle<=5000) || !(idleGap>=5&&idleGap<=2000)) {
-    alert('Revisa timeout, pausa, estabilización y silencio RX.'); return;
+    alert('Revisa el tiempo máximo, la pausa, la estabilización y el silencio de recepción.'); return;
   }
   const estimate = jobs.length*(timeout+pause+settle)/1000;
   const duration = estimate<60 ? `${Math.ceil(estimate)} segundos` : `${Math.ceil(estimate/60)} minutos`;
@@ -477,7 +494,8 @@ $('scan-start-btn').addEventListener('click', async () => {
       const rx=await manager.transact(job.tx,timeout,Number(($('scan-idle-gap') as HTMLInputElement).value),($('scan-suppress-echo') as HTMLInputElement).checked);
       const record: ScanRecord={ timestamp:new Date().toISOString(), baud:job.uart.baudRate, uart:job.uartLabel,
         protocol:job.protocol, address:job.address===null?'—':String(job.address), tx_hex:bytesToHex(job.tx), rx_hex:bytesToHex(rx), assessment:classifyResponse(rx,job) };
-      history.push(record); renderScanRow(record); testsThisSession++;
+       history.push(record); if (history.length > 1000) history.splice(0, history.length - 1000);
+       renderScanRow(record); testsThisSession++;
       if (rx.length) { rxCount++; sysLog(`RX ${job.uart.baudRate}/${job.uartLabel} ${job.protocol} dir=${record.address}: ${bytesToHex(rx)}`); }
       responsesThisSession=rxCount; refreshMetrics();
       if (i%10===0 || i===jobs.length-1) saveHistory();
@@ -490,7 +508,7 @@ $('scan-start-btn').addEventListener('click', async () => {
   finally {
     saveHistory(); renderHistory(); if (manager.isOpen()) { try { await manager.close(); } catch { /* close cleanup */ } }
     scanning=false; ($('scan-start-btn') as HTMLButtonElement).disabled=false; ($('scan-stop-btn') as HTMLButtonElement).disabled=true;
-    $('scan-progress-text').textContent=stopScan?'Barrido detenido':'Barrido finalizado'; setConnected(false);
+     $('scan-progress-text').textContent=stopScan?'Barrido detenido':'Barrido finalizado'; setConnected(false);
     sysLog(`Discovery finalizado: ${testsThisSession} pruebas; ${rxCount} con RX.`);
   }
 });
@@ -502,10 +520,10 @@ $('scan-clear-btn').addEventListener('click', () => {
 
 const scanAutoScrollControl = optional<HTMLInputElement>('scan-autoscroll');
 if (scanAutoScrollControl) {
-  const savedAutoScroll = localStorage.getItem('serial-discovery-autoscroll');
+  const savedAutoScroll = readSetting('serial-discovery-autoscroll');
   if (savedAutoScroll !== null) scanAutoScrollControl.checked = savedAutoScroll === 'true';
   scanAutoScrollControl.addEventListener('change', () => {
-    localStorage.setItem('serial-discovery-autoscroll', String(scanAutoScrollControl.checked));
+    writeSetting('serial-discovery-autoscroll', String(scanAutoScrollControl.checked));
   });
 }
 

@@ -29,6 +29,45 @@
     outline-offset: 2px;
   }
 
+  :where(a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-sky-700);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea {
+    color: var(--color-slate-900);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-slate-600);
+    opacity: 1;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-slate-400);
+    border: 2px solid var(--color-slate-100);
+    border-radius: 999px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
   ::selection {
     background: var(--color-sky-200);
   }

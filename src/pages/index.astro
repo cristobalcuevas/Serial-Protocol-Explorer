@@ -2,7 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 ---
 
-<Layout title="Serial · Protocol Discovery">
+<Layout title="Explorador de protocolos serie">
   <div class="min-h-screen">
     <div
       class="grid min-h-screen grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)]"
@@ -18,7 +18,7 @@ import Layout from "../layouts/Layout.astro";
                 Serial
               </div>
               <div class="text-xs uppercase tracking-widest text-slate-500">
-                Protocol Discovery
+                Descubrimiento
               </div>
             </div>
           </div>
@@ -37,7 +37,7 @@ import Layout from "../layouts/Layout.astro";
             <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg> Terminal TX / RX
           </button>
           <button class="tab-btn flex w-full items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900" data-tab="discovery">
-            <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4m-5-8v6m-3-3h6"/></svg> Protocol Discovery
+             <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4m-5-8v6m-3-3h6"/></svg> Descubrimiento
           </button>
           <button class="tab-btn flex w-full items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900" data-tab="results">
             <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg> Resultados
@@ -78,7 +78,7 @@ import Layout from "../layouts/Layout.astro";
               <span class="mr-2 inline-block size-2 rounded-full bg-slate-400 align-middle" id="header-dot"></span>
               <span id="header-status">Sin conexión</span>
             </div>
-            <button id="connect-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 border-sky-600 bg-sky-600 text-white hover:border-sky-700 hover:bg-sky-700">
+            <button id="connect-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 border-sky-700 bg-sky-700 text-white hover:border-sky-800 hover:bg-sky-800">
               Conectar puerto
             </button>
             <button id="disconnect-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 border-rose-600 bg-rose-600 text-white hover:border-rose-700 hover:bg-rose-700" disabled>
@@ -152,7 +152,7 @@ import Layout from "../layouts/Layout.astro";
             <div class="grid gap-3 sm:grid-cols-2">
               <div>
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="baud">
-                  Baud rate
+                  Velocidad (baud)
                 </label>
                 <select class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100" id="baud">
                   <option>9600</option>
@@ -180,35 +180,12 @@ import Layout from "../layouts/Layout.astro";
                   <option>7N2</option>
                 </select>
               </div>
-              <div>
-                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="response-timeout">
-                  Tiempo de respuesta (ms)
-                </label>
-                <input
-                  class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100"
-                  type="number"
-                  id="response-timeout"
-                  value="350"
-                  min="50"
-                  max="5000"
-                />
-              </div>
-              <div>
-                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="idle-gap">
-                  Fin de respuesta por silencio (ms)
-                </label>
-                <input
-                  class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100"
-                  type="number"
-                  id="idle-gap"
-                  value="55"
-                  min="10"
-                  max="1000"
-                />
-              </div>
             </div>
+            <p class="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-950">
+              Estos parámetros corresponden a esta conexión. El terminal y Descubrimiento tienen ajustes UART independientes; los tiempos de consulta solo se configuran en Descubrimiento.
+            </p>
             <div class="mt-4 flex flex-wrap gap-2">
-              <button id="choose-port-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-600 bg-sky-600 text-white hover:border-sky-700 hover:bg-sky-700">
+              <button id="choose-port-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-700 bg-sky-700 text-white hover:border-sky-800 hover:bg-sky-800">
                 Elegir puerto serie
               </button>
               <button id="open-port-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" disabled>
@@ -220,7 +197,7 @@ import Layout from "../layouts/Layout.astro";
             </div>
             <div
               id="port-info"
-              class="mt-4 rounded-lg border border-slate-700 bg-slate-900 p-3 text-xs leading-5 text-slate-700"
+              class="mt-4 rounded-lg border border-slate-700 bg-slate-900 p-3 text-xs leading-5 text-slate-100"
             >
               No se ha seleccionado un puerto. El navegador no permite listar
               los nombres COM sin autorización previa.
@@ -251,14 +228,14 @@ import Layout from "../layouts/Layout.astro";
                 </p>
               </div>
               <div class="flex gap-2">
-                <button id="monitor-open-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-600 bg-sky-600 text-white hover:border-sky-700 hover:bg-sky-700">Aplicar configuracion</button>
+                <button id="monitor-open-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-700 bg-sky-700 text-white hover:border-sky-800 hover:bg-sky-800">Aplicar configuración</button>
                 <button id="monitor-close-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100" disabled>Cerrar</button>
               </div>
             </div>
 
             <div class="mt-4 grid gap-3 sm:grid-cols-5">
               <div>
-                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="monitor-baud">Baud rate</label>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700" for="monitor-baud">Velocidad (baud)</label>
                 <select class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100" id="monitor-baud">
                   <option>9600</option><option>1200</option><option>2400</option><option>4800</option>
                   <option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option>
@@ -282,7 +259,7 @@ import Layout from "../layouts/Layout.astro";
               <div>
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="monitor-line-ending">Salto de línea RX</label>
                 <select class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100" id="monitor-line-ending">
-                  <option value="none">None</option>
+                  <option value="none">Sin salto</option>
                   <option value="cr">CR</option>
                   <option value="lf">LF</option>
                   <option value="crlf" selected>CR + LF</option>
@@ -302,13 +279,13 @@ import Layout from "../layouts/Layout.astro";
           <div class="overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 bg-slate-900 px-4 py-3">
               <div class="flex items-center gap-4 text-xs">
-                <span class="flex items-center gap-2 text-slate-200"><span class="inline-block size-2 rounded-full bg-slate-500" id="terminal-indicator"></span> Received data</span>
-                <span class="text-slate-400">RX bytes: <strong id="terminal-rx-count" class="text-emerald-300">0</strong></span>
-                <span class="text-slate-400">TX frames: <strong id="terminal-tx-count" class="text-sky-300">0</strong></span>
+                <span class="flex items-center gap-2 text-slate-200"><span class="inline-block size-2 rounded-full bg-slate-500" id="terminal-indicator"></span> Recepción de datos</span>
+                <span class="text-slate-300">Bytes RX: <strong id="terminal-rx-count" class="text-emerald-300">0</strong></span>
+                <span class="text-slate-300">Tramas TX: <strong id="terminal-tx-count" class="text-sky-300">0</strong></span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <label class="flex items-center gap-2 text-xs text-slate-300">
-                  <input id="monitor-autoscroll" class="size-4 accent-sky-600" type="checkbox" checked /> Auto-scroll
+                  <input id="monitor-autoscroll" class="size-4 accent-sky-600" type="checkbox" checked /> Desplazamiento automático
                 </label>
                 <button id="monitor-clear-btn" class="inline-flex items-center justify-center rounded-md border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">Limpiar</button>
                 <button id="monitor-export-btn" class="inline-flex items-center justify-center rounded-md border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">Exportar log</button>
@@ -327,10 +304,10 @@ import Layout from "../layouts/Layout.astro";
           <div class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 class="text-base font-bold text-slate-900">Input control · Generador de trama</h3>
+                <h3 class="text-base font-bold text-slate-900">Generador de tramas</h3>
                 <p class="mt-1 text-xs text-slate-500">Escribe el contenido, define checksum y terminación, y envíalo una sola vez o en intervalos periódicos.</p>
               </div>
-              <span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-slate-500">TX generator</span>
+              <span class="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-slate-700">Transmisión TX</span>
             </div>
 
             <div class="grid gap-3 sm:grid-cols-3">
@@ -377,7 +354,7 @@ import Layout from "../layouts/Layout.astro";
               <div class="flex flex-wrap gap-2">
                 <button id="gen-preview-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Actualizar vista</button>
                 <button id="gen-copy-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Copiar HEX</button>
-                <button id="gen-send-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-600 bg-sky-600 text-white hover:border-sky-700 hover:bg-sky-700" disabled>Enviar una vez</button>
+                <button id="gen-send-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-700 bg-sky-700 text-white hover:border-sky-800 hover:bg-sky-800" disabled>Enviar una vez</button>
               </div>
             </div>
 
@@ -392,7 +369,7 @@ import Layout from "../layouts/Layout.astro";
                   <input id="period-repetitions" class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100" type="number" min="0" step="1" value="5" />
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <button id="period-start-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-600 bg-sky-600 text-white hover:border-sky-700 hover:bg-sky-700" disabled>Iniciar envío periódico</button>
+                  <button id="period-start-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-700 bg-sky-700 text-white hover:border-sky-800 hover:bg-sky-800" disabled>Iniciar envío periódico</button>
                   <button id="period-stop-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100" disabled>Detener</button>
                   <label class="flex items-center gap-2 px-1 text-xs text-slate-500">
                     <input id="tx-confirm" type="checkbox" class="size-4 accent-sky-600" checked /> Confirmar antes de transmitir
@@ -408,7 +385,7 @@ import Layout from "../layouts/Layout.astro";
           <div class="rounded-xl border border-slate-200 bg-white p-5">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 class="text-lg font-bold text-slate-900">Protocol Discovery</h2>
+                <h2 class="text-lg font-bold text-slate-900">Descubrimiento de protocolos</h2>
                 <p class="mt-1 text-xs text-slate-500">
                   Barrido activo de consultas candidatas. Ejecutar con el dispositivo
                   aislado de instalaciones operativas.
@@ -442,7 +419,7 @@ import Layout from "../layouts/Layout.astro";
                   ))}
                 </div>
                 <div class="mt-3 max-w-xs">
-                  <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="custom-baud-rate">Baud rate personalizado (opcional)</label>
+                  <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700" for="custom-baud-rate">Velocidad personalizada (baud, opcional)</label>
                   <input id="custom-baud-rate" class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100" type="number" min="1" max="4000000" placeholder="Ej.: 57600 o 460800" />
                 </div>
                 <div
@@ -630,7 +607,7 @@ import Layout from "../layouts/Layout.astro";
                 </h3>
                 <div class="grid grid-cols-2 gap-3">
                   <div>
-                    <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Timeout (ms)</label>
+                    <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">Tiempo máximo de respuesta (ms)</label>
                     <input
                       class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100"
                       type="number"
@@ -663,7 +640,7 @@ import Layout from "../layouts/Layout.astro";
                     />
                   </div>
                   <div>
-                    <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="scan-idle-gap">Silencio para cerrar respuesta (ms)</label>
+                    <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700" for="scan-idle-gap">Silencio para cerrar respuesta (ms)</label>
                     <input
                       class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100"
                       type="number"
@@ -701,7 +678,7 @@ import Layout from "../layouts/Layout.astro";
               </div>
             </div>
             <div class="mt-5 flex flex-wrap items-center gap-2">
-              <button id="scan-start-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-600 bg-sky-600 text-white hover:border-sky-700 hover:bg-sky-700" disabled>
+              <button id="scan-start-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-700 bg-sky-700 text-white hover:border-sky-800 hover:bg-sky-800" disabled>
                 Iniciar descubrimiento
               </button>
               <button id="scan-stop-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100" disabled>
@@ -731,7 +708,7 @@ import Layout from "../layouts/Layout.astro";
                 <div class="text-xs text-slate-500">Con RX</div>
                 <div
                   id="scan-rx-count"
-                  class="mt-1 text-xl font-bold text-emerald-300"
+                  class="mt-1 text-xl font-bold text-emerald-800"
                 >
                   0
                 </div>
@@ -753,7 +730,7 @@ import Layout from "../layouts/Layout.astro";
               <div class="flex flex-wrap items-center gap-3">
                 <label class="flex items-center gap-2 text-xs font-medium text-slate-600" for="scan-autoscroll">
                   <input id="scan-autoscroll" class="size-4 accent-sky-600" type="checkbox" checked />
-                  Autoscroll al resultado más reciente
+                  Desplazamiento automático al resultado más reciente
                 </label>
                 <button id="scan-export-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
                   Exportar CSV
@@ -803,7 +780,7 @@ import Layout from "../layouts/Layout.astro";
                 </p>
               </div>
               <div class="flex gap-2">
-                <button id="results-export-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-600 bg-sky-600 text-white hover:border-sky-700 hover:bg-sky-700">
+                <button id="results-export-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-700 bg-sky-700 text-white hover:border-sky-800 hover:bg-sky-800">
                   Descargar CSV
                 </button>
                 <button id="results-clear-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100">
@@ -845,7 +822,7 @@ import Layout from "../layouts/Layout.astro";
         </section>
 
         <footer class="mt-8 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-600">
-          Serial Protocol Discovery · Herramienta experimental de laboratorio.
+          Explorador de protocolos serie · Herramienta experimental de laboratorio.
         </footer>
       </main>
     </div>

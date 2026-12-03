@@ -9,6 +9,10 @@ export class BrowserSerialManager {
   readerTask: Promise<void> | null = null;
   closing = false;
   rxQueue: number[] = [];
+  collectingTransaction = false;
+  transactionActive = false;
+  lastRxAt = 0;
+  receiveOverflow = false;
   onData: DataHandler | null = null;
   onError: ErrorHandler | null = null;
   openedConfig: UartConfig | null = null;
@@ -68,7 +72,14 @@ export class BrowserSerialManager {
           if (done) break;
           if (value?.length) {
             const chunk = new Uint8Array(value);
-            this.rxQueue.push(...chunk);
+            this.lastRxAt = performance.now();
+            if (this.collectingTransaction) {
+              if (this.rxQueue.length + chunk.length > 65536) {
+                this.receiveOverflow = true;
+              } else {
+                for (const byte of chunk) this.rxQueue.push(byte);
+              }
+            }
             this.onData?.(chunk);
           }
         }
@@ -101,10 +112,16 @@ export class BrowserSerialManager {
     }
     this.openedConfig = null;
     this.rxQueue = [];
+    this.collectingTransaction = false;
   }
 
   async send(data: Uint8Array): Promise<void> {
     if (!this.isOpen()) throw new Error('El puerto no está abierto.');
+    if (this.transactionActive) throw new Error('Hay una consulta en curso; espera a que termine antes de transmitir.');
+    await this.write(data);
+  }
+
+  private async write(data: Uint8Array): Promise<void> {
     const writer = this.port.writable.getWriter();
     try {
       await writer.write(data);
@@ -115,23 +132,39 @@ export class BrowserSerialManager {
 
   async transact(data: Uint8Array, timeoutMs: number, idleGapMs: number, suppressEcho = true): Promise<Uint8Array> {
     if (!this.isOpen()) throw new Error('El puerto no está abierto.');
-    this.rxQueue = [];
-    await this.send(data);
-    const started = performance.now();
-    let lastByteAt = 0;
-    let seenLength = 0;
-    while (performance.now() - started < timeoutMs) {
-      if (this.rxQueue.length > seenLength) {
-        seenLength = this.rxQueue.length;
-        lastByteAt = performance.now();
+    if (this.transactionActive) throw new Error('Ya hay una consulta serie en curso.');
+    this.transactionActive = true;
+    const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    try {
+      // Drain the line to a quiet state before starting a new request, so late
+      // bytes from the previous response are not attributed to this one.
+      while (performance.now() - this.lastRxAt < idleGapMs) await wait(Math.min(4, idleGapMs));
+      this.rxQueue = [];
+      this.receiveOverflow = false;
+      this.collectingTransaction = true;
+      await this.write(data);
+      const started = performance.now();
+      let seenLength = 0;
+      let lastByteAt = 0;
+      while (performance.now() - started < timeoutMs) {
+        if (this.rxQueue.length > seenLength) {
+          seenLength = this.rxQueue.length;
+          lastByteAt = this.lastRxAt;
+        }
+        if (this.receiveOverflow) throw new Error('La respuesta excedió el límite de 65.536 bytes y se descartó.');
+        if (this.rxQueue.length && lastByteAt && performance.now() - lastByteAt >= idleGapMs) break;
+        await wait(4);
       }
-      if (this.rxQueue.length && lastByteAt && performance.now() - lastByteAt >= idleGapMs) break;
-      await new Promise((resolve) => setTimeout(resolve, 4));
+      let received = new Uint8Array(this.rxQueue);
+      this.collectingTransaction = false;
+      this.rxQueue = [];
+      if (suppressEcho && received.length === data.length && received.every((value, i) => value === data[i])) return new Uint8Array();
+      if (suppressEcho && received.length > data.length && data.every((value, i) => received[i] === value)) received = received.slice(data.length);
+      return received;
+    } finally {
+      this.collectingTransaction = false;
+      this.transactionActive = false;
+      this.rxQueue = [];
     }
-    let received = new Uint8Array(this.rxQueue);
-    this.rxQueue = [];
-    if (suppressEcho && received.length === data.length && received.every((value, i) => value === data[i])) return new Uint8Array();
-    if (suppressEcho && received.length > data.length && data.every((value, i) => received[i] === value)) received = received.slice(data.length);
-    return received;
   }
 }

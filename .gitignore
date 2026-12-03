@@ -1,6 +1,9 @@
 node_modules/
 dist/
+build/
 .astro/
 .env
+*.log
 .DS_Store
 .vercel/
+.vscode/
