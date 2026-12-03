@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import SpeedInsights from "@vercel/speed-insights/astro";
 const { title = "Serial Protocol Discovery" } = Astro.props;
 ---
 <!doctype html>
@@ -13,5 +14,6 @@ const { title = "Serial Protocol Discovery" } = Astro.props;
   </head>
   <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
     <slot />
+    <SpeedInsights />
   </body>
 </html>

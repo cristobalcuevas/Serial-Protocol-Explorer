@@ -20,6 +20,9 @@ let stopPeriodic = false;
 let activePayload = new Uint8Array();
 let terminalRxBytes = 0;
 let terminalTxFrames = 0;
+let pendingRxChunks: Uint8Array[] = [];
+let pendingRxTimer: ReturnType<typeof setTimeout> | undefined;
+let rxLineBuffer: number[] = [];
 let periodicRunning = false;
 let testsThisSession = 0;
 let responsesThisSession = 0;
@@ -50,14 +53,20 @@ function updateTerminalCounters(): void {
   const rx = optional('terminal-rx-count'); if (rx) rx.textContent = terminalRxBytes.toLocaleString('es-CL');
   const tx = optional('terminal-tx-count'); if (tx) tx.textContent = terminalTxFrames.toLocaleString('es-CL');
 }
-const monitorLog = (message: string): void => {
+const monitorLog = (message: string, kind: 'rx' | 'tx' | 'system' = 'system'): void => {
   const target = optional<HTMLDivElement>('monitor-log');
   if (!target) { sysLog(message); return; }
-  const row = document.createElement('div');
-  const kind = /^\s*RX\b/.test(message) ? 'rx' : /^\s*TX\b/.test(message) ? 'tx' : 'system';
-  row.className = `mb-0.5 min-h-5 rounded px-1 py-px font-mono text-xs leading-relaxed transition-colors hover:bg-slate-700/30 ${kind === 'rx' ? 'text-emerald-300' : kind === 'tx' ? 'text-sky-300' : 'text-slate-400'}`;
-  row.textContent = `[${timeLabel()}] ${message}`;
-  target.appendChild(row);
+  const timestamp = timeLabel();
+  const color = kind === 'rx' ? 'text-emerald-300' : kind === 'tx' ? 'text-sky-300' : 'text-slate-400';
+  for (const line of message.split('\n')) {
+    const row = document.createElement('div');
+    row.className = `mb-0.5 min-h-5 rounded px-1 py-px font-mono text-xs leading-5 whitespace-pre-wrap [overflow-wrap:anywhere] transition-colors hover:bg-slate-700/30 ${color}`;
+    const time = document.createElement('span');
+    time.className = 'text-slate-500';
+    time.textContent = `[${timestamp}] `;
+    row.append(time, document.createTextNode(line));
+    target.appendChild(row);
+  }
   while (target.children.length > 1500) target.firstElementChild?.remove();
   if (optional<HTMLInputElement>('monitor-autoscroll')?.checked ?? true) target.scrollTop = target.scrollHeight;
   const last = optional('terminal-last-event'); if (last) last.textContent = `${kind.toUpperCase()} · ${timeLabel()}`;
@@ -101,7 +110,8 @@ function setConnected(open: boolean): void {
   });
   $('sidebar-connection').textContent = open ? 'Puerto abierto' : 'Puerto desconectado';
   $('header-status').textContent = open ? 'Puerto abierto' : manager.port ? 'Puerto seleccionado' : 'Sin conexión';
-  $('connect-btn').textContent = manager.port ? 'Aplicar configuración' : 'Conectar puerto';
+  $('connect-btn').textContent = manager.port ? 'Conectar puerto' : 'Conectar puerto';
+  ($('connect-btn') as HTMLButtonElement).disabled = manager.port;
   ($('disconnect-btn') as HTMLButtonElement).disabled = !manager.port;
   const genSend = optional<HTMLButtonElement>('gen-send-btn'); if (genSend) genSend.disabled = !manager.isOpen() || !activePayload.length || periodicRunning;
   const periodStart = optional<HTMLButtonElement>('period-start-btn'); if (periodStart) periodStart.disabled = !manager.isOpen() || periodicRunning || !activePayload.length;
@@ -159,12 +169,66 @@ for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>('.t
 }
 
 // Serial monitor callbacks. Web Serial reports the adapter byte stream, not external GPIO signals.
+function flushMonitorRx(): void {
+  pendingRxTimer = undefined;
+  if (!pendingRxChunks.length) return;
+  const length = pendingRxChunks.reduce((total, chunk) => total + chunk.length, 0);
+  const data = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of pendingRxChunks) {
+    data.set(chunk, offset);
+    offset += chunk.length;
+  }
+  pendingRxChunks = [];
+  const view = optional<HTMLSelectElement>('monitor-view')?.value ?? 'both';
+  const formatSegment = (bytes: Uint8Array): string => {
+    const ascii = Array.from(bytes, (byte) => byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : '.').join('');
+    if (view === 'ascii') return ascii;
+    if (view === 'hex') return bytesToHex(bytes);
+    return `${bytesToHex(bytes).padEnd(47)}   | ${ascii}`;
+  };
+  const ending = optional<HTMLSelectElement>('monitor-line-ending')?.value ?? 'crlf';
+  if (ending === 'none') {
+    for (let start = 0; start < data.length; start += 16) {
+      monitorLog(formatSegment(data.subarray(start, Math.min(start + 16, data.length))), 'rx');
+    }
+    return;
+  }
+
+  for (const byte of data) rxLineBuffer.push(byte);
+  const delimiter = ending === 'cr' ? [13]
+    : ending === 'lf' ? [10]
+    : ending === 'crlf' ? [13, 10]
+    : ending === 'null' ? [0] : [3];
+  let segmentStart = 0;
+  for (let i = 0; i <= rxLineBuffer.length - delimiter.length;) {
+    const matches = delimiter.every((byte, index) => rxLineBuffer[i + index] === byte);
+    if (!matches) { i++; continue; }
+    const segment = new Uint8Array(rxLineBuffer.slice(segmentStart, i));
+    monitorLog(formatSegment(segment), 'rx');
+    i += delimiter.length;
+    segmentStart = i;
+  }
+  rxLineBuffer = rxLineBuffer.slice(segmentStart);
+}
+const rxLineEndingControl = optional<HTMLSelectElement>('monitor-line-ending');
+if (rxLineEndingControl) {
+  const savedEnding = localStorage.getItem('serial-monitor-rx-line-ending');
+  if (savedEnding && Array.from(rxLineEndingControl.options).some((option) => option.value === savedEnding)) {
+    rxLineEndingControl.value = savedEnding;
+  }
+  rxLineEndingControl.addEventListener('change', () => {
+    rxLineBuffer = [];
+    localStorage.setItem('serial-monitor-rx-line-ending', rxLineEndingControl.value);
+  });
+}
 manager.onData = (chunk) => {
   if (scanning) return;
   terminalRxBytes += chunk.length; updateTerminalCounters();
-  const view = optional<HTMLSelectElement>('monitor-view')?.value ?? 'both';
-  const formatted = view === 'hex' ? bytesToHex(chunk) : view === 'ascii' ? bytesToAscii(chunk) : `${bytesToHex(chunk)}   | ${bytesToAscii(chunk)}`;
-  monitorLog(`RX  ${formatted}`); sysLog(`RX ${bytesToHex(chunk)}`);
+  pendingRxChunks.push(chunk.slice());
+  if (pendingRxTimer) clearTimeout(pendingRxTimer);
+  pendingRxTimer = setTimeout(flushMonitorRx, 40);
+  sysLog(`RX ${bytesToHex(chunk)}`);
 };
 manager.onError = (error) => { sysLog(`Error RX: ${error.message}`); updatePortInfo(`Error de lectura: ${error.message}`); const status=optional('terminal-status'); if(status) status.textContent='Error de recepción'; monitorLog(`ERROR RX · ${error.message}`); };
 
@@ -248,7 +312,7 @@ async function sendGeneratedOnce(): Promise<void> {
     if ((optional<HTMLInputElement>('tx-confirm')?.checked ?? true) && !confirm(`Transmitir ${bytesToHex(data)}? Confirma que es una prueba de banco.`)) return;
     await manager.send(data);
     terminalTxFrames++; updateTerminalCounters();
-    monitorLog(`TX  ${bytesToHex(data)}   | ${bytesToAscii(data)}`);
+    monitorLog(`${bytesToHex(data)}   | ${bytesToAscii(data)}`, 'tx');
     sysLog(`TX ${bytesToHex(data)}`);
   } catch (error) {
     monitorLog(`ERROR TX · ${error instanceof Error ? error.message : String(error)}`);
@@ -290,7 +354,7 @@ $('period-start-btn').addEventListener('click', async () => {
   try {
     while (!stopPeriodic && manager.isOpen() && (!count || sent < count)) {
       await manager.send(data); sent++; terminalTxFrames++; updateTerminalCounters();
-      monitorLog(`TX #${sent}  ${bytesToHex(data)}   | ${bytesToAscii(data)}`);
+      monitorLog(`${bytesToHex(data)}   | ${bytesToAscii(data)}`, 'tx');
       await sleep(interval);
     }
   } catch (error) {

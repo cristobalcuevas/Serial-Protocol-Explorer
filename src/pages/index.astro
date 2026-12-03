@@ -251,12 +251,12 @@ import Layout from "../layouts/Layout.astro";
                 </p>
               </div>
               <div class="flex gap-2">
-                <button id="monitor-open-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-600 bg-sky-600 text-white hover:border-sky-700 hover:bg-sky-700">Abrir / aplicar UART</button>
-                <button id="monitor-close-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100" disabled>Cerrar puerto</button>
+                <button id="monitor-open-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-sky-600 bg-sky-600 text-white hover:border-sky-700 hover:bg-sky-700">Aplicar configuracion</button>
+                <button id="monitor-close-btn" class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100" disabled>Cerrar</button>
               </div>
             </div>
 
-            <div class="mt-4 grid gap-3 sm:grid-cols-4">
+            <div class="mt-4 grid gap-3 sm:grid-cols-5">
               <div>
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="monitor-baud">Baud rate</label>
                 <select class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100" id="monitor-baud">
@@ -274,9 +274,20 @@ import Layout from "../layouts/Layout.astro";
               <div>
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="monitor-view">Visualización RX</label>
                 <select class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100" id="monitor-view">
+                  <option value="ascii">Solo ASCII</option>
                   <option value="both">HEX + ASCII</option>
                   <option value="hex">Solo HEX</option>
-                  <option value="ascii">Solo ASCII</option>
+                </select>
+              </div>
+              <div>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="monitor-line-ending">Salto de línea RX</label>
+                <select class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100" id="monitor-line-ending">
+                  <option value="none">None</option>
+                  <option value="cr">CR</option>
+                  <option value="lf">LF</option>
+                  <option value="crlf" selected>CR + LF</option>
+                  <option value="null">NULL</option>
+                  <option value="etx">ETX</option>
                 </select>
               </div>
               <div class="flex items-end">
@@ -303,7 +314,7 @@ import Layout from "../layouts/Layout.astro";
                 <button id="monitor-export-btn" class="inline-flex items-center justify-center rounded-md border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">Exportar log</button>
               </div>
             </div>
-            <div id="monitor-log" class="h-96 overflow-auto bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-200 whitespace-pre-wrap break-words sm:p-4" aria-live="polite" aria-label="Datos recibidos y transmitidos">
+            <div id="monitor-log" class="h-96 min-w-0 overflow-auto bg-slate-950 p-3 font-mono text-xs leading-5 text-slate-200 whitespace-pre-wrap [overflow-wrap:anywhere] sm:p-4" aria-live="polite" aria-label="Datos recibidos y transmitidos">
               <div class="mb-0.5 min-h-5 rounded px-1 py-px font-mono text-xs leading-relaxed text-slate-400">[SYS] Selecciona el puerto serie y pulsa «Abrir / aplicar UART».</div>
               <div class="mb-0.5 min-h-5 rounded px-1 py-px font-mono text-xs leading-relaxed text-slate-400">[INFO] La recepción se muestra como flujo de bytes; las pausas visuales no identifican necesariamente límites de trama.</div>
             </div>
