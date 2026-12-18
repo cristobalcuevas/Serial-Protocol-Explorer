@@ -180,6 +180,27 @@ export function makePayload(input: string, mode: string, checksum: string, endin
   return new Uint8Array([...body, ...endingBytes(ending)]);
 }
 
+export function makeDelimitedPayload(
+  payload: Uint8Array,
+  start: string,
+  end: string,
+  sensor: number | null = null,
+  beforePayload = '',
+): Uint8Array {
+  if (sensor !== null && (!Number.isInteger(sensor) || sensor < 1 || sensor > 29)) {
+    throw new Error('El número de sensor debe estar entre 01 y 29.');
+  }
+  const encoder = new TextEncoder();
+  const sensorBytes = sensor === null ? new Uint8Array() : encoder.encode(String(sensor).padStart(2, '0'));
+  return new Uint8Array([
+    ...encoder.encode(start),
+    ...sensorBytes,
+    ...encoder.encode(beforePayload),
+    ...payload,
+    ...encoder.encode(end),
+  ]);
+}
+
 export function classifyResponse(rx: Uint8Array, job: ScanJob): string {
   if (!rx.length) return 'Sin respuesta RX (o solo eco local)';
   if (job.kind === 'rtu' && job.address !== null) return validateModbusRtu(rx, job.address);

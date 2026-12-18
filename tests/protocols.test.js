@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildModbusRtu, bytesToHex, classifyResponse, crc16Modbus, makePayload,
-  parseHex, parseUartFormat, validateModbusRtu,
+  makeDelimitedPayload, parseHex, parseUartFormat, validateModbusRtu,
 } from '../src/lib/protocols.ts';
 
 test('parsea HEX con separadores y rechaza bytes incompletos', () => {
@@ -24,6 +24,13 @@ test('rechaza direcciones Modbus no consultables y configura UART', () => {
 
 test('genera payload ASCII con terminación y checksum', () => {
   assert.equal(bytesToHex(makePayload('A', 'ascii', 'xor', 'crlf')), '41 41 0D 0A');
+});
+
+test('construye una trama delimitada con sensor opcional', () => {
+  const frame = makeDelimitedPayload(new TextEncoder().encode('32'), '@', '*', 1, 'L');
+  assert.equal(new TextDecoder().decode(frame), '@01L32*');
+  assert.equal(new TextDecoder().decode(makeDelimitedPayload(new TextEncoder().encode('dato'), '[', ']', null)), '[dato]');
+  assert.throws(() => makeDelimitedPayload(new Uint8Array(), '@', '*', 30), /01 y 29/);
 });
 
 test('clasifica como inválida una respuesta Modbus con CRC alterado', () => {

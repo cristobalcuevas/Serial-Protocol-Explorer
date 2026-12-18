@@ -312,6 +312,13 @@ import Layout from "../layouts/Layout.astro";
 
             <div class="grid gap-3 sm:grid-cols-3">
               <div>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="gen-frame-mode">Estructura de trama</label>
+                <select id="gen-frame-mode" class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+                  <option value="direct">Trama directa</option>
+                  <option value="delimited">Añadir inicio y final</option>
+                </select>
+              </div>
+              <div>
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600" for="gen-mode">Formato de entrada</label>
                 <select id="gen-mode" class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100">
                   <option value="ascii">ASCII</option>
@@ -338,6 +345,34 @@ import Layout from "../layouts/Layout.astro";
                   <option value="lfcr">LF CR (0A 0D)</option>
                 </select>
               </div>
+            </div>
+
+            <div id="gen-frame-options" class="mt-4 hidden rounded-lg border border-sky-200 bg-sky-50 p-4">
+              <p class="mb-3 text-xs leading-5 text-sky-950">
+                Los delimitadores y el número de sensor se envían como texto ASCII. El contenido central conserva el formato, checksum y terminación configurados arriba.
+              </p>
+              <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div>
+                  <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700" for="gen-frame-start">Inicio</label>
+                  <input id="gen-frame-start" class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900" value="@" maxlength="8" />
+                </div>
+                <div>
+                  <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700" for="gen-frame-end">Final</label>
+                  <input id="gen-frame-end" class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900" value="*" maxlength="8" />
+                </div>
+                <div>
+                  <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700" for="gen-frame-middle">Texto entre sensor y contenido</label>
+                  <input id="gen-frame-middle" class="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900" value="L" maxlength="32" />
+                </div>
+                <div>
+                  <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700" for="gen-frame-sensor">Número de sensor (01–29)</label>
+                  <div class="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3">
+                    <input id="gen-frame-sensor-enabled" type="checkbox" class="size-4 accent-sky-700" checked aria-label="Incluir número de sensor" />
+                    <input id="gen-frame-sensor" class="min-w-0 w-full py-2 font-mono text-sm text-slate-900 outline-none" type="number" min="1" max="29" step="1" value="1" />
+                  </div>
+                </div>
+              </div>
+              <p class="mt-2 text-xs leading-5 text-slate-700">Para una trama manual, desmarca el sensor y deja vacío el campo intermedio. Ejemplo: inicio @, sensor 01, texto L, contenido ASCII 32 y final * → <code class="font-mono font-bold">@01L32*</code>.</p>
             </div>
 
             <div class="mt-4">

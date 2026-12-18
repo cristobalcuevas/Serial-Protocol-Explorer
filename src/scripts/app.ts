@@ -1,7 +1,7 @@
 import { BrowserSerialManager } from '../lib/serial-manager';
 import {
   buildAddressCandidates, buildJobs, bytesToAscii, bytesToHex,
-  classifyResponse, makePayload, parseHex, parseUartFormat, type ScanRecord, type UartFormat,
+  classifyResponse, makeDelimitedPayload, makePayload, parseHex, parseUartFormat, type ScanRecord, type UartFormat,
 } from '../lib/protocols';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -298,12 +298,24 @@ $('monitor-clear-btn').addEventListener('click', () => {
 $('monitor-export-btn').addEventListener('click', () => download('serial-terminal.txt', $('monitor-log').innerText ?? ''));
 
 function previewPayload(): Uint8Array {
-  const data = makePayload(
+  let data = makePayload(
     ($('gen-payload') as HTMLTextAreaElement).value,
     ($('gen-mode') as HTMLSelectElement).value,
     ($('gen-checksum') as HTMLSelectElement).value,
     ($('gen-ending') as HTMLSelectElement).value,
   );
+  if (($('gen-frame-mode') as HTMLSelectElement).value === 'delimited') {
+    const sensor = optional<HTMLInputElement>('gen-frame-sensor-enabled')?.checked
+      ? Number(($('gen-frame-sensor') as HTMLInputElement).value)
+      : null;
+    data = makeDelimitedPayload(
+      data,
+      ($('gen-frame-start') as HTMLInputElement).value,
+      ($('gen-frame-end') as HTMLInputElement).value,
+      sensor,
+      ($('gen-frame-middle') as HTMLInputElement).value,
+    );
+  }
   activePayload = data;
   $('gen-preview').textContent = `${data.length} byte(s)\nHEX: ${bytesToHex(data)}\nASCII: ${bytesToAscii(data)}`;
   const send = optional<HTMLButtonElement>('gen-send-btn'); if (send) send.disabled = !manager.isOpen() || !data.length || periodicRunning;
@@ -336,10 +348,18 @@ async function sendGeneratedOnce(): Promise<void> {
   }
 }
 $('gen-preview-btn').addEventListener('click', refreshPreviewSafe);
+$('gen-frame-mode').addEventListener('change', () => {
+  $('gen-frame-options').classList.toggle('hidden', ($('gen-frame-mode') as HTMLSelectElement).value !== 'delimited');
+  refreshPreviewSafe();
+});
 $('gen-payload').addEventListener('input', refreshPreviewSafe);
 $('gen-mode').addEventListener('change', refreshPreviewSafe);
 $('gen-checksum').addEventListener('change', refreshPreviewSafe);
 $('gen-ending').addEventListener('change', refreshPreviewSafe);
+for (const id of ['gen-frame-start', 'gen-frame-end', 'gen-frame-middle', 'gen-frame-sensor', 'gen-frame-sensor-enabled']) {
+  $(id).addEventListener('input', refreshPreviewSafe);
+  $(id).addEventListener('change', refreshPreviewSafe);
+}
 $('gen-payload').addEventListener('keydown', (event) => {
   if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); void sendGeneratedOnce(); }
 });
