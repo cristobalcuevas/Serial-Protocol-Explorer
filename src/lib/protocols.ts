@@ -3,9 +3,18 @@ export type UartConfig = { baudRate: number; dataBits: 7 | 8; parity: 'none' | '
 export type ProtocolKind = 'Modbus RTU 03' | 'Modbus RTU 04' | 'Modbus ASCII 03' | 'ASCII exploratorio' | 'Binario experimental' | 'Plantilla personalizada';
 export type ScanJob = { uart: UartConfig; uartLabel: UartFormat; protocol: string; address: number | null; tx: Uint8Array; kind: 'rtu' | 'ascii-modbus' | 'text' | 'binary' | 'custom'; functionCode?: number };
 export type ScanRecord = { timestamp: string; baud: number; uart: string; protocol: string; address: string; tx_hex: string; rx_hex: string; assessment: string };
+export type FixedWidthField = { name: string; label: string; width: number; radix: 10 | 16 };
+export type DecodedField = FixedWidthField & { raw: string; value: number };
+export type DecodedFrame = { raw: string; fields: DecodedField[] };
 
 export const BAUD_OPTIONS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400];
 export const UART_FORMATS: UartFormat[] = ['8N1', '8E1', '8O1', '8N2', '7E1', '7O1', '7N2'];
+export const DEVICE_FRAME_FIELDS: FixedWidthField[] = [
+  { name: 'address', label: 'Dirección', width: 2, radix: 10 },
+  { name: 'voltage', label: 'Voltaje', width: 3, radix: 16 },
+  { name: 'temperature', label: 'Temperatura', width: 3, radix: 16 },
+  { name: 'level', label: 'Nivel', width: 3, radix: 16 },
+];
 
 export function parseUartFormat(format: UartFormat): UartConfig {
   const match = /^(7|8)(N|E|O)(1|2)$/.exec(format);
@@ -199,6 +208,35 @@ export function makeDelimitedPayload(
     ...payload,
     ...encoder.encode(end),
   ]);
+}
+
+export function decodeFixedWidthFrame(
+  frame: string,
+  fields: FixedWidthField[],
+  startMarker = '@',
+  endMarker = '*',
+): DecodedFrame {
+  if (!startMarker || !endMarker) throw new Error('Los marcadores de inicio y final no pueden estar vacíos.');
+  if (!frame.startsWith(startMarker) || !frame.endsWith(endMarker)) {
+    throw new Error(`La trama debe comenzar con «${startMarker}» y terminar con «${endMarker}».`);
+  }
+  const content = frame.slice(startMarker.length, frame.length - endMarker.length);
+  const expectedLength = fields.reduce((total, field) => total + field.width, 0);
+  if (content.length !== expectedLength) {
+    throw new Error(`Longitud de datos incorrecta: se esperaban ${expectedLength} caracteres y se recibieron ${content.length}.`);
+  }
+  let offset = 0;
+  const decoded = fields.map((field) => {
+    if (!field.name || !Number.isInteger(field.width) || field.width < 1) {
+      throw new Error('La definición de campos contiene un nombre o ancho no válido.');
+    }
+    const raw = content.slice(offset, offset + field.width);
+    offset += field.width;
+    const valid = field.radix === 16 ? /^[0-9a-f]+$/i.test(raw) : field.radix === 10 ? /^\d+$/.test(raw) : false;
+    if (!valid) throw new Error(`El campo «${field.label}» no contiene un valor válido en base ${field.radix}.`);
+    return { ...field, raw, value: Number.parseInt(raw, field.radix) };
+  });
+  return { raw: frame, fields: decoded };
 }
 
 export function classifyResponse(rx: Uint8Array, job: ScanJob): string {

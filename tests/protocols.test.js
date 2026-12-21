@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildModbusRtu, bytesToHex, classifyResponse, crc16Modbus, makePayload,
-  makeDelimitedPayload, parseHex, parseUartFormat, validateModbusRtu,
+  decodeFixedWidthFrame, DEVICE_FRAME_FIELDS, makeDelimitedPayload, parseHex,
+  parseUartFormat, validateModbusRtu,
 } from '../src/lib/protocols.ts';
 
 test('parsea HEX con separadores y rechaza bytes incompletos', () => {
@@ -31,6 +32,19 @@ test('construye una trama delimitada con sensor opcional', () => {
   assert.equal(new TextDecoder().decode(frame), '@01L32*');
   assert.equal(new TextDecoder().decode(makeDelimitedPayload(new TextEncoder().encode('dato'), '[', ']', null)), '[dato]');
   assert.throws(() => makeDelimitedPayload(new Uint8Array(), '@', '*', 30), /01 y 29/);
+});
+
+test('decodifica dirección decimal y medidas HEX de ancho fijo', () => {
+  const frame = decodeFixedWidthFrame('@01ABC123FFF*', DEVICE_FRAME_FIELDS);
+  assert.deepEqual(frame.fields.map(({ name, raw, value }) => ({ name, raw, value })), [
+    { name: 'address', raw: '01', value: 1 },
+    { name: 'voltage', raw: 'ABC', value: 2748 },
+    { name: 'temperature', raw: '123', value: 291 },
+    { name: 'level', raw: 'FFF', value: 4095 },
+  ]);
+  assert.throws(() => decodeFixedWidthFrame('@1ABC123FFF*', DEVICE_FRAME_FIELDS), /Longitud de datos incorrecta/);
+  assert.throws(() => decodeFixedWidthFrame('@01ABZ123FFF*', DEVICE_FRAME_FIELDS), /Voltaje/);
+  assert.throws(() => decodeFixedWidthFrame('01ABC123FFF', DEVICE_FRAME_FIELDS), /comenzar/);
 });
 
 test('clasifica como inválida una respuesta Modbus con CRC alterado', () => {

@@ -1,7 +1,8 @@
 import { BrowserSerialManager } from '../lib/serial-manager';
 import {
   buildAddressCandidates, buildJobs, bytesToAscii, bytesToHex,
-  classifyResponse, makeDelimitedPayload, makePayload, parseHex, parseUartFormat, type ScanRecord, type UartFormat,
+  classifyResponse, decodeFixedWidthFrame, DEVICE_FRAME_FIELDS, makeDelimitedPayload,
+  makePayload, parseHex, parseUartFormat, type ScanRecord, type UartFormat,
 } from '../lib/protocols';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -237,8 +238,75 @@ if (rxLineEndingControl) {
     writeSetting('serial-monitor-rx-line-ending', rxLineEndingControl.value);
   });
 }
+let liveFrameCapture = '';
+let capturingLiveFrame = false;
+function decodeDisplayedFrame(raw: string, source: 'live' | 'manual' = 'manual'): void {
+  const input = $('decoder-input') as HTMLTextAreaElement;
+  const status = $('decoder-status');
+  const result = $('decoder-result');
+  input.value = raw;
+  try {
+    const decoded = decodeFixedWidthFrame(raw.trim(), DEVICE_FRAME_FIELDS);
+    result.replaceChildren();
+    for (const field of decoded.fields) {
+      const item = document.createElement('div');
+      item.className = 'rounded-lg border border-slate-200 bg-slate-50 p-3';
+      const label = document.createElement('dt');
+      label.className = 'text-xs font-semibold text-slate-600';
+      label.textContent = field.label;
+      const value = document.createElement('dd');
+      value.className = 'mt-1 font-mono text-sm font-bold text-slate-950';
+      value.textContent = field.name === 'address'
+        ? `${field.raw} (dirección ${field.value})`
+        : `${field.raw} HEX = ${field.value} decimal`;
+      item.append(label, value);
+      result.append(item);
+    }
+    status.textContent = source === 'live' ? 'Trama detectada en recepción.' : 'Trama decodificada.';
+    status.className = 'text-xs font-medium text-emerald-800';
+  } catch (error) {
+    result.replaceChildren();
+    status.textContent = error instanceof Error ? error.message : String(error);
+    status.className = 'text-xs font-medium text-rose-800';
+  }
+}
+function inspectIncomingFrame(chunk: Uint8Array): void {
+  for (const byte of chunk) {
+    if (byte === 0x40) {
+      capturingLiveFrame = true;
+      liveFrameCapture = '@';
+      continue;
+    }
+    if (!capturingLiveFrame) continue;
+    if (byte < 0x20 || byte > 0x7e) {
+      capturingLiveFrame = false;
+      liveFrameCapture = '';
+      continue;
+    }
+    liveFrameCapture += String.fromCharCode(byte);
+    if (byte === 0x2a) {
+      decodeDisplayedFrame(liveFrameCapture, 'live');
+      capturingLiveFrame = false;
+      liveFrameCapture = '';
+    } else if (liveFrameCapture.length > 128) {
+      capturingLiveFrame = false;
+      liveFrameCapture = '';
+    }
+  }
+}
+$('decoder-run-btn').addEventListener('click', () => decodeDisplayedFrame(($('decoder-input') as HTMLTextAreaElement).value));
+$('decoder-clear-btn').addEventListener('click', () => {
+  ($('decoder-input') as HTMLTextAreaElement).value = '';
+  $('decoder-result').replaceChildren();
+  $('decoder-status').textContent = 'Esperando una trama completa.';
+  $('decoder-status').className = 'text-xs font-medium text-slate-700';
+});
+$('decoder-input').addEventListener('keydown', (event) => {
+  if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); decodeDisplayedFrame(($('decoder-input') as HTMLTextAreaElement).value); }
+});
 manager.onData = (chunk) => {
-    if (scanning) return;
+  if (scanning) return;
+  inspectIncomingFrame(chunk);
   terminalRxBytes += chunk.length; updateTerminalCounters();
   pendingRxChunks.push(chunk.slice());
   if (pendingRxTimer) clearTimeout(pendingRxTimer);
